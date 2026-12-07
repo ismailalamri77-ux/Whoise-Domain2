@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>WHOIS Domain</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+
+      :root {
+        --bg: #f4f2ec;
+        --surface: #fffdf8;
+        --surface-2: #eceade;
+        --ink: #1c1a15;
+        --ink-soft: #57534a;
+        --line: #d8d3c3;
+        --accent: #0d6e4f;
+        --accent-ink: #ffffff;
+        --ok: #0d6e4f;
+        --ok-bg: #e2f2ea;
+        --taken: #b3372a;
+        --taken-bg: #f9e7e3;
+        --warn: #9a6a00;
+        --warn-bg: #f7ecd2;
+        --unknown: #5b5648;
+        --unknown-bg: #eae7db;
+        --mono-bg: #efede3;
+        --shadow: 0 1px 2px rgba(28,26,21,.06), 0 8px 24px rgba(28,26,21,.07);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131511;
+          --surface: #1d1f1a;
+          --surface-2: #262822;
+          --ink: #ece9df;
+          --ink-soft: #a8a496;
+          --line: #3a3c34;
+          --accent: #2fbf8f;
+          --accent-ink: #0c1512;
+          --ok: #3ecf9a;
+          --ok-bg: #14352a;
+          --taken: #ff8a76;
+          --taken-bg: #3d211c;
+          --warn: #e8b93e;
+          --warn-bg: #3a3013;
+          --unknown: #b6b1a2;
+          --unknown-bg: #2b2c26;
+          --mono-bg: #262822;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      header.intro { padding: 10px 0 4px; }
+      header.intro h1 {
+        font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+        font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; margin: 0 0 8px;
+      }
+      header.intro p { margin: 0; color: var(--ink-soft); max-width: 56ch; font-size: 0.98rem; }
+
+      /* ---------- Search ---------- */
+      .search-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); padding: 16px; margin-top: 20px;
+      }
+      .search-row { display: flex; gap: 10px; }
+      .search-row input {
+        flex: 1 1 auto; min-width: 0;
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 1.05rem; padding: 10px 14px;
+        background: var(--bg); color: var(--ink);
+        border: 1.5px solid var(--line); border-radius: 10px; outline: none;
+      }
+      .search-row input:focus { border-color: var(--accent); }
+      .search-row button {
+        flex: 0 0 auto; padding: 10px 22px;
+        background: var(--accent); color: var(--accent-ink);
+        border: none; border-radius: 10px;
+        font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+      }
+      .search-row button:disabled { opacity: .55; cursor: wait; }
+      .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+      .examples span { font-size: .85rem; color: var(--ink-soft); }
+      .chip {
+        font-family: "IBM Plex Mono", monospace; font-size: .85rem;
+        background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 6px 12px; min-height: 2.25rem; cursor: pointer;
+      }
+      .form-error { color: var(--taken); font-size: .92rem; margin: 10px 0 0; display: none; }
+
+      /* ---------- Status / loading ---------- */
+      .loading { display: none; align-items: center; gap: 10px; margin-top: 22px; color: var(--ink-soft); font-size: .95rem; }
+      .spinner {
+        width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto;
+        border: 3px solid var(--line); border-top-color: var(--accent);
+        animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+      /* ---------- Stamp ---------- */
+      .stamp-card {
+        margin-top: 22px; border-radius: 14px; padding: 20px;
+        border: 1.5px solid var(--line); background: var(--surface); box-shadow: var(--shadow);
+        display: none;
+      }
+      .stamp-card.show { display: block; }
+      .stamp-domain { font-family: "IBM Plex Mono", monospace; font-size: 1.05rem; word-break: break-all; color: var(--ink-soft); }
+      .stamp {
+        display: inline-block; margin-top: 10px;
+        font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        font-size: clamp(1.5rem, 6vw, 2.2rem); line-height: 1.1;
+        padding: 8px 18px; border: 3px solid currentColor; border-radius: 8px;
+        transform: rotate(-1.2deg);
+      }
+      .stamp.ok { color: var(--ok); background: var(--ok-bg); }
+      .stamp.taken { color: var(--taken); background: var(--taken-bg); }
+      .stamp.unknown { color: var(--unknown); background: var(--unknown-bg); }
+      .stamp-note { margin: 14px 0 0; color: var(--ink-soft); font-size: .95rem; }
+
+      /* ---------- Panels ---------- */
+      section.panel {
+        margin-top: 22px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 14px; box-shadow: var(--shadow); padding: 18px; display: none;
+      }
+      section.panel.show { display: block; }
+      section.panel h2 {
+        margin: 0 0 14px; font-size: 1.12rem; font-weight: 700; letter-spacing: -0.01em;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      dl.fields { margin: 0; display: grid; grid-template-columns: 1fr; gap: 0; }
+      @media (min-width: 640px) { dl.fields { grid-template-columns: 1fr 1fr; column-gap: 28px; } }
+      .field { padding: 9px 0; border-top: 1px dashed var(--line); }
+      .field:first-child { border-top: none; }
+      @media (min-width: 640px) { .field:nth-child(2) { border-top: none; } }
+      .field dt { font-size: .78rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 3px; }
+      .field dd { margin: 0; font-size: .98rem; word-break: break-word; }
+      .field dd.mono { font-size: .9rem; }
+      .badge {
+        display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 9px;
+        border-radius: 999px; vertical-align: middle;
+      }
+      .badge.warn { background: var(--warn-bg); color: var(--warn); }
+      .badge.on { background: var(--ok-bg); color: var(--ok); }
+      .badge.off { background: var(--taken-bg); color: var(--taken); }
+      .badge.neutral { background: var(--unknown-bg); color: var(--unknown); }
+      ul.plain { margin: 0; padding: 0; list-style: none; }
+      ul.plain li { padding: 3px 0; word-break: break-all; }
+      .empty-note { color: var(--ink-soft); font-size: .94rem; margin: 0; }
+
+      /* IP cards */
+      .ip-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 12px; background: var(--bg); }
+      .ip-card:first-of-type { margin-top: 0; }
+      .ip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .ip-addr { font-family: "IBM Plex Mono", monospace; font-size: 1.02rem; font-weight: 600; word-break: break-all; }
+      .ip-meta { margin-top: 10px; display: grid; gap: 4px; font-size: .93rem; }
+      .ip-meta div { display: flex; gap: 8px; flex-wrap: wrap; }
+      .ip-meta .k { color: var(--ink-soft); min-width: 92px; font-size: .85rem; font-weight: 600; }
+
+      /* DNS groups */
+      .dns-group { margin-top: 16px; }
+      .dns-group:first-of-type { margin-top: 0; }
+      .dns-type {
+        font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: .85rem;
+        background: var(--mono-bg); border: 1px solid var(--line); border-radius: 6px;
+        display: inline-block; padding: 3px 10px; margin-bottom: 8px;
+      }
+      .dns-row {
+        display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
+        padding: 7px 0; border-top: 1px dashed var(--line);
+      }
+      .dns-val { font-family: "IBM Plex Mono", monospace; font-size: .88rem; word-break: break-all; flex: 1 1 220px; }
+      .dns-ttl { font-size: .8rem; color: var(--ink-soft); font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+
+      .raw-link { display: inline-block; margin-top: 14px; font-size: .9rem; color: var(--accent); font-weight: 600; padding: 6px 0; }
+
+      /* ---------- History ---------- */
+      .history { margin-top: 30px; display: none; }
+      .history.show { display: block; }
+      .history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .history h2 { font-size: 1.05rem; margin: 0; }
+      .history-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+      .history-item {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 8px 14px;
+      }
+      .history-item .dom { font-family: "IBM Plex Mono", monospace; font-size: .92rem; flex: 1 1 auto; word-break: break-all; }
+      .history-item button {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+        border-radius: 8px; font: inherit; font-size: .85rem; font-weight: 600;
+        padding: 6px 12px; cursor: pointer; flex: 0 0 auto;
+      }
+      .btn-ghost {
+        border: none; background: none; color: var(--taken); font: inherit;
+        font-size: .88rem; font-weight: 600; cursor: pointer; padding: 8px 4px;
+      }
+      .history-note { color: var(--ink-soft); font-size: .85rem; margin-top: 10px; }
+
+      footer.note { margin-top: 36px; color: var(--ink-soft); font-size: .86rem; max-width: 62ch; }
+      footer.note a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>WHOIS Domain</h1>
+        <p>Masukkan nama domain untuk melihat siapa registrar-nya, kapan terdaftar dan kedaluwarsa, alamat IP dan status servernya, serta seluruh record DNS — langsung dari data registry resmi.</p>
+      </header>
+
+      <form class="search-card" id="searchForm" autocomplete="off">
+        <div class="search-row">
+          <input id="domainInput" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"
+                 placeholder="contoh: google.com" aria-label="Nama domain" />
+          <button type="submit" id="checkBtn">Cek</button>
+        </div>
+        <p class="form-error" id="formError"></p>
+        <div class="examples">
+          <span>Coba:</span>
+          <button type="button" class="chip" data-domain="google.com">google.com</button>
+          <button type="button" class="chip" data-domain="kompas.com">kompas.com</button>
+          <button type="button" class="chip" data-domain="wikipedia.org">wikipedia.org</button>
+          <button type="button" class="chip" data-domain="go.id">go.id</button>
+        </div>
+      </form>
+
+      <div class="loading" id="loading"><div class="spinner" aria-hidden="true"></div><span id="loadingText">Menghubungi registry…</span></div>
+
+      <div class="stamp-card" id="stampCard">
+        <div class="stamp-domain" id="stampDomain"></div>
+        <div class="stamp" id="stampText"></div>
+        <p class="stamp-note" id="stampNote"></p>
+      </div>
+
+      <section class="panel" id="whoisPanel" aria-label="Data WHOIS">
+        <h2>Data WHOIS <span class="badge neutral" id="whoisSource">RDAP</span></h2>
+        <dl class="fields" id="whoisFields"></dl>
+        <div id="whoisExtra"></div>
+        <a class="raw-link" id="rdapLink" href="#" target="_blank" rel="noopener" style="display:none">Lihat data RDAP mentah (JSON) →</a>
+      </section>
+
+      <section class="panel" id="ipPanel" aria-label="Alamat IP dan status">
+        <h2>Alamat IP &amp; Status Server</h2>
+        <div id="ipList"></div>
+      </section>
+
+      <section class="panel" id="dnsPanel" aria-label="Record DNS">
+        <h2>Record DNS</h2>
+        <div id="dnsList"></div>
+      </section>
+
+      <div class="history" id="historyBox">
+        <div class="history-head">
+          <h2>Riwayat pencarian sesi ini</h2>
+          <button type="button" class="btn-ghost" id="clearHistory">Hapus semua</button>
+        </div>
+        <ul class="history-list" id="historyList"></ul>
+        <p class="history-note">Riwayat hanya tersimpan selama halaman ini terbuka.</p>
+      </div>
+
+      <footer class="note">
+        Data WHOIS berasal dari registry resmi melalui protokol RDAP (<a href="https://rdap.org" target="_blank" rel="noopener">rdap.org</a>),
+        record DNS dari resolver publik Cloudflare, dan lokasi IP dari ipwho.is. Status “merespons” adalah hasil probe HTTPS dari browser kamu,
+        jadi bisa berbeda dari kondisi server sebenarnya bila jaringan memblokir permintaan.
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var $ = function (id) { return document.getElementById(id); };
+        var form = $("searchForm"), input = $("domainInput"), btn = $("checkBtn");
+        var formError = $("formError"), loading = $("loading"), loadingText = $("loadingText");
+        var stampCard = $("stampCard"), stampDomain = $("stampDomain"), stampText = $("stampText"), stampNote = $("stampNote");
+        var whoisPanel = $("whoisPanel"), whoisFields = $("whoisFields"), whoisExtra = $("whoisExtra"), rdapLink = $("rdapLink");
+        var ipPanel = $("ipPanel"), ipList = $("ipList");
+        var dnsPanel = $("dnsPanel"), dnsList = $("dnsList");
+        var historyBox = $("historyBox"), historyList = $("historyList");
+
+        var DNS_TYPES = [
+          { code: 1, name: "A" }, { code: 28, name: "AAAA" }, { code: 5, name: "CNAME" },
+          { code: 15, name: "MX" }, { code: 2, name: "NS" }, { code: 16, name: "TXT" },
+          { code: 6, name: "SOA" }, { code: 257, name: "CAA" }
+        ];
+        var history = [];
+        var runId = 0;
+
+        function normalizeDomain(raw) {
+          var d = String(raw || "").trim().toLowerCase();
+          d = d.replace(/^https?:\/\//, "").replace(/^www\./, "");
+          d = d.split("/")[0].split("?")[0].split("#")[0].split(":")[0];
+          d = d.replace(/\.$/, "");
+          return d;
+        }
+        function validDomain(d) {
+          return /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(d) && /\.[a-z]{2,}$/.test(d);
+        }
+        function fmtDate(iso) {
+          if (!iso) return null;
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return iso;
+          try {
+            return d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) +
+                   " · " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB";
+          } catch (e) { return d.toISOString(); }
+        }
+        function daysUntil(iso) {
+          if (!iso) return null;
+          var ms = new Date(iso).getTime() - Date.now();
+          return Math.round(ms / 86400000);
+        }
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function fetchJSON(url, timeoutMs) {
+          var ctrl = new AbortController();
+          var t = setTimeout(function () { ctrl.abort(); }, timeoutMs || 15000);
+          return fetch(url, { signal: ctrl.signal, headers: { "Accept": "application/json" } })
+            .then(function (r) { clearTimeout(t); return r; });
+        }
+        function dohQuery(name, type) {
+          var url = "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(name) + "&type=" + type;
+          return fetch(url, { headers: { "Accept": "application/dns-json" } })
+            .then(function (r) { if (!r.ok) throw new Error("DoH " + r.status); return r.json(); })
+            .catch(function () { return null; });
+        }
+
+        /* ---------------- RDAP / WHOIS ---------------- */
+        function vcardName(entity) {
+          try {
+            var arr = entity.vcardArray[1];
+            for (var i = 0; i < arr.length; i++) {
+              if (arr[i][0] === "fn") return arr[i][3];
+              if (arr[i][0] === "org") return Array.isArray(arr[i][3]) ? arr[i][3].join(" ") : arr[i][3];
+            }
+          } catch (e) {}
+          return entity.handle || null;
+        }
+        function parseRDAP(data) {
+          var out = { registrar: null, ianaId: null, registrant: null, events: {}, statuses: data.status || [],
+                      nameservers: [], dnssec: null, handle: data.handle || null };
+          (data.events || []).forEach(function (ev) { out.events[ev.eventAction] = ev.eventDate; });
+          if (data.secureDNS && typeof data.secureDNS.delegationSigned === "boolean") out.dnssec = data.secureDNS.delegationSigned;
+          (data.nameservers || []).forEach(function (ns) { if (ns.ldhName) out.nameservers.push(ns.ldhName.toLowerCase()); });
+          (data.entities || []).forEach(function (ent) {
+            var roles = ent.roles || [];
+            if (roles.indexOf("registrar") >= 0) {
+              out.registrar = vcardName(ent);
+              (ent.publicIds || []).forEach(function (p) {
+                if (/iana/i.test(p.type || "")) out.ianaId = p.identifier;
+              });
+            }
+            if (roles.indexOf("registrant") >= 0 && !out.registrant) out.registrant = vcardName(ent);
+          });
+          return out;
+        }
+
+        function field(label, valueHTML) {
+          return '<div class="field"><dt>' + esc(label) + '</dt><dd>' + valueHTML + '</dd></div>';
+        }
+
+        function renderWHOIS(domain, parsed) {
+          var html = "";
+          html += field("Domain", '<span class="mono">' + esc(domain) + "</span>");
+          if (parsed.registrar) {
+            html += field("Registrar", esc(parsed.registrar) + (parsed.ianaId ? ' <span class="badge neutral">IANA ID ' + esc(parsed.ianaId) + "</span>" : ""));
+          }
+          if (parsed.registrant) html += field("Pemilik (registrant)", esc(parsed.registrant));
+          var reg = parsed.events.registration, exp = parsed.events.expiration, chg = parsed.events["last changed"];
+          if (reg) html += field("Tanggal terdaftar", esc(fmtDate(reg)));
+          if (exp) {
+            var days = daysUntil(exp);
+            var warn = "";
+            if (days !== null && days < 0) warn = ' <span class="badge off">Sudah kedaluwarsa</span>';
+            else if (days !== null && days <= 30) warn = ' <span class="badge warn">Kedaluwarsa ' + days + " hari lagi</span>";
+            html += field("Tanggal kedaluwarsa", esc(fmtDate(exp)) + warn);
+          }
+          if (chg) html += field("Terakhir diubah", esc(fmtDate(chg)));
+          if (parsed.statuses.length) {
+            html += field("Status domain", parsed.statuses.map(function (s) {
+              return '<span class="badge neutral mono">' + esc(s) + "</span>";
+            }).join(" "));
+          }
+          if (parsed.dnssec !== null) {
+            html += field("DNSSEC", parsed.dnssec ? '<span class="badge on">Aktif</span>' : '<span class="badge off">Tidak aktif</span>');
+          }
+          whoisFields.innerHTML = html;
+
+          var extra = "";
+          if (parsed.nameservers.length) {
+            extra += '<div class="field" style="border-top:1px dashed var(--line);margin-top:6px"><dt style="font-size:.78rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 3px">Nameserver</dt><dd><ul class="plain mono" style="font-size:.9rem">' +
+              parsed.nameservers.map(function (ns) { return "<li>" + esc(ns) + "</li>"; }).join("") + "</ul></dd></div>";
+          }
+          whoisExtra.innerHTML = extra;
+        }
+
+        /* ---------------- IP & status ---------------- */
+        function ptrName(ip) {
+          if (ip.indexOf(":") >= 0) {
+            var hex = ip.toLowerCase();
+            // Expand IPv6 roughly for PTR: use dns.google style via full expansion
+            var parts = hex.split("::");
+            var left = parts[0] ? parts[0].split(":") : [];
+            var right = parts.length > 1 && parts[1] ? parts[1].split(":") : [];
+            var missing = 8 - (left.length + right.length);
+            var full = left.slice();
+            for (var i = 0; i < missing; i++) full.push("0");
+            full = full.concat(right);
+            var nibbles = full.map(function (p) { return ("0000" + p).slice(-4); }).join("").split("").reverse().join(".");
+            return nibbles + ".ip6.arpa";
+          }
+          return ip.split(".").reverse().join(".") + ".in-addr.arpa";
+        }
+
+        function probeStatus(domain) {
+          var ctrl = new AbortController();
+          var to = setTimeout(function () { ctrl.abort(); }, 7000);
+          var start = Date.now();
+          return fetch("https://" + domain, { mode: "no-cors", signal: ctrl.signal, cache: "no-store" })
+            .then(function () { clearTimeout(to); return { ok: true, ms: Date.now() - start }; })
+            .catch(function () {
+              clearTimeout(to);
+              var ctrl2 = new AbortController();
+              var to2 = setTimeout(function () { ctrl2.abort(); }, 7000);
+              var start2 = Date.now();
+              return fetch("http://" + domain, { mode: "no-cors", signal: ctrl2.signal, cache: "no-store" })
+                .then(function () { clearTimeout(to2); return { ok: true, ms: Date.now() - start2, http: true }; })
+                .catch(function () { clearTimeout(to2); return { ok: false }; });
+            });
+        }
+
+        function renderIP(domain, ips, myRun) {
+          if (!ips.length) {
+            ipList.innerHTML = '<p class="empty-note">Domain ini tidak punya record A atau AAAA, jadi tidak ada alamat IP server yang bisa diperiksa (misalnya domain hanya dipakai untuk email atau sedang diparkir tanpa hosting).</p>';
+            ipPanel.classList.add("show");
+            return;
+          }
+          ipPanel.classList.add("show");
+          ipList.innerHTML = ips.map(function (ip, i) {
+            return '<div class="ip-card" id="ipcard-' + i + '">' +
+              '<div class="ip-head"><span class="ip-addr">' + esc(ip) + '</span>' +
+              '<span class="badge neutral" data-role="status">Memeriksa status…</span></div>' +
+              '<div class="ip-meta" data-role="meta"><div><span class="k">Memuat</span><span>lokasi &amp; reverse DNS…</span></div></div></div>';
+          }).join("");
+
+          probeStatus(domain).then(function (res) {
+            if (myRun !== runId) return;
+            ips.forEach(function (ip, i) {
+              var card = document.getElementById("ipcard-" + i);
+              if (!card) return;
+              var badge = card.querySelector('[data-role="status"]');
+              if (res.ok) {
+                badge.className = "badge on";
+                badge.textContent = "MERESPONS · " + res.ms + " ms" + (res.http ? " (HTTP)" : " (HTTPS)");
+              } else {
+                badge.className = "badge off";
+                badge.textContent = "TIDAK MERESPONS dari browser ini";
+              }
+            });
+          });
+
+          ips.forEach(function (ip, i) {
+            var metaDone = null, ptrDone = null;
+            function paint() {
+              if (myRun !== runId) return;
+              var card = document.getElementById("ipcard-" + i);
+              if (!card) return;
+              var rows = "";
+              if (ptrDone) rows += '<div><span class="k">Reverse DNS</span><span class="mono">' + esc(ptrDone) + "</span></div>";
+              if (metaDone) {
+                var loc = [metaDone.city, metaDone.region, metaDone.country].filter(Boolean).join(", ");
+                if (loc) rows += '<div><span class="k">Lokasi server</span><span>' + esc(loc) + "</span></div>";
+                if (metaDone.connection) {
+                  var isp = metaDone.connection.isp || metaDone.connection.org;
+                  if (isp) rows += '<div><span class="k">ISP / Organisasi</span><span>' + esc(isp) + "</span></div>";
+                  if (metaDone.connection.asn) rows += '<div><span class="k">ASN</span><span class="mono">AS' + esc(String(metaDone.connection.asn)) + "</span></div>";
+                }
+              }
+              if (!rows) rows = '<div><span class="k">Info IP</span><span>Tidak tersedia dari penyedia data IP.</span></div>';
+              card.querySelector('[data-role="meta"]').innerHTML = rows;
+            }
+            fetchJSON("https://ipwho.is/" + encodeURIComponent(ip), 10000)
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (j) { if (j && j.success !== false) metaDone = j; paint(); })
+              .catch(function () { paint(); });
+            dohQuery(ptrName(ip), "PTR").then(function (j) {
+              if (j && j.Answer && j.Answer.length) ptrDone = String(j.Answer[0].data).replace(/\.$/, "");
+              paint();
+            });
+          });
+        }
+
+        /* ---------------- DNS ---------------- */
+        function renderDNS(domain, results) {
+          var any = false;
+          var html = "";
+          results.forEach(function (res) {
+            if (!res || !res.json || !res.json.Answer || !res.json.Answer.length) return;
+            any = true;
+            html += '<div class="dns-group"><span class="dns-type">' + res.name + "</span>";
+            res.json.Answer.forEach(function (a) {
+              html += '<div class="dns-row"><span class="dns-val">' + esc(a.data) + '</span><span class="dns-ttl">TTL ' + esc(a.TTL) + "</span></div>";
+            });
+            html += "</div>";
+          });
+          dnsList.innerHTML = any ? html : '<p class="empty-note">Tidak ada record DNS yang ditemukan untuk domain ini dari resolver Cloudflare.</p>';
+          dnsPanel.classList.add("show");
+        }
+
+        /* ---------------- History ---------------- */
+        function addHistory(domain, state) {
+          history = history.filter(function (h) { return h.domain !== domain; });
+          history.unshift({ domain: domain, state: state });
+          if (history.length > 12) history.pop();
+          renderHistory();
+        }
+        function renderHistory() {
+          if (!history.length) { historyBox.classList.remove("show"); return; }
+          historyBox.classList.add("show");
+          historyList.innerHTML = history.map(function (h) {
+            var badge = h.state === "taken" ? '<span class="badge off">Terdaftar</span>'
+              : h.state === "ok" ? '<span class="badge on">Tersedia</span>'
+              : '<span class="badge neutral">Tidak pasti</span>';
+            return '<li class="history-item"><span class="dom">' + esc(h.domain) + "</span>" + badge +
+              '<button type="button" data-recheck="' + esc(h.domain) + '">Cek lagi</button></li>';
+          }).join("");
+          historyList.querySelectorAll("[data-recheck]").forEach(function (b) {
+            b.addEventListener("click", function () { input.value = b.getAttribute("data-recheck"); lookup(); });
+          });
+        }
+        $("clearHistory").addEventListener("click", function () { history = []; renderHistory(); });
+
+        /* ---------------- Main lookup ---------------- */
+        function resetResults() {
+          stampCard.classList.remove("show");
+          whoisPanel.classList.remove("show");
+          ipPanel.classList.remove("show");
+          dnsPanel.classList.remove("show");
+          whoisFields.innerHTML = ""; whoisExtra.innerHTML = ""; ipList.innerHTML = ""; dnsList.innerHTML = "";
+          rdapLink.style.display = "none";
+        }
+
+        function lookup() {
+          var domain = normalizeDomain(input.value);
+          formError.style.display = "none";
+          if (!validDomain(domain)) {
+            formError.textContent = "Masukkan nama domain yang valid, misalnya google.com atau situs-saya.id — tanpa http:// dan tanpa path.";
+            formError.style.display = "block";
+            return;
+          }
+          input.value = domain;
+          var myRun = ++runId;
+          resetResults();
+          btn.disabled = true; btn.textContent = "Mengecek…";
+          loading.style.display = "flex";
+          loadingText.textContent = "Menghubungi registry untuk " + domain + "…";
+
+          var rdapSettled = false, rdapState = "unknown", rdapData = null;
+
+          var rdapPromise = fetchJSON("https://rdap.org/domain/" + encodeURIComponent(domain), 20000)
+            .then(function (r) {
+              if (r.status === 404) { rdapState = "available"; return null; }
+              if (!r.ok) { rdapState = "unknown"; return null; }
+              return r.json().then(function (j) { rdapState = "taken"; rdapData = j; return j; });
+            })
+            .catch(function () { rdapState = "unknown"; return null; });
+
+          var dnsPromises = DNS_TYPES.map(function (t) {
+            return dohQuery(domain, t.name).then(function (j) { return { name: t.name, json: j }; });
+          });
+
+          Promise.all([rdapPromise, Promise.all(dnsPromises)]).then(function (all) {
+            if (myRun !== runId) return;
+            rdapSettled = true;
+            var dnsResults = all[1];
+
+            // Availability stamp
+            stampDomain.textContent = domain;
+            if (rdapState === "taken") {
+              stampText.className = "stamp taken"; stampText.textContent = "Terdaftar";
+              stampNote.textContent = "Domain ini sudah terdaftar di registry. Detail pemilik dan masa berlakunya ada di panel WHOIS di bawah.";
+            } else if (rdapState === "available") {
+              stampText.className = "stamp ok"; stampText.textContent = "Tersedia";
+              stampNote.textContent = "Registry menjawab domain ini belum terdaftar, jadi kemungkinan besar bisa didaftarkan. Ketersediaan final tetap ditentukan registrar saat pembelian.";
+            } else {
+              // Fallback: infer from DNS delegation
+              var hasNS = dnsResults.some(function (r) { return r.name === "NS" && r.json && r.json.Answer && r.json.Answer.length; });
+              stampText.className = "stamp unknown"; stampText.textContent = "Belum bisa dipastikan";
+              stampNote.textContent = hasNS
+                ? "Registry TLD ini tidak menjawab lewat RDAP, tetapi domain terdelegasi di DNS (punya nameserver), jadi hampir pasti sudah terdaftar."
+                : "Registry TLD ini tidak menjawab lewat RDAP dan tidak ditemukan delegasi DNS, jadi status pendaftaran tidak bisa dipastikan dari sini.";
+              rdapState = hasNS ? "taken" : "unknown";
+            }
+            stampCard.classList.add("show");
+
+            if (rdapData) {
+              renderWHOIS(domain, parseRDAP(rdapData));
+              whoisPanel.classList.add("show");
+              rdapLink.href = "https://rdap.org/domain/" + encodeURIComponent(domain);
+              rdapLink.style.display = "inline-block";
+            }
+
+            // IPs from A / AAAA
+            var ips = [];
+            dnsResults.forEach(function (r) {
+              if ((r.name === "A" || r.name === "AAAA") && r.json && r.json.Answer) {
+                r.json.Answer.forEach(function (a) { if (a.type === 1 || a.type === 28) ips.push(a.data); });
+              }
+            });
+            ips = ips.filter(function (v, i) { return ips.indexOf(v) === i; }).slice(0, 8);
+            renderIP(domain, ips, myRun);
+            renderDNS(domain, dnsResults);
+
+            addHistory(domain, rdapState === "taken" ? "taken" : rdapState === "available" ? "ok" : "unknown");
+            loading.style.display = "none";
+            btn.disabled = false; btn.textContent = "Cek";
+          });
+        }
+
+        form.addEventListener("submit", function (e) { e.preventDefault(); lookup(); });
+        document.querySelectorAll(".chip").forEach(function (chip) {
+          chip.addEventListener("click", function () { input.value = chip.getAttribute("data-domain"); lookup(); });
+        });
+      })();
+    </script>
+  </body>
+</html>
